@@ -6,10 +6,13 @@ function App() {
   const [list, setList] = useState([])
   const [selectedList, setSelectedList] = useState(null)
   const [newListName, setNewListName] = useState('')
+  // Usamos este mismo estado para el formulario (tanto crear como editar)
   const [newProduct, setNewProduct] = useState({ nombre: '', precio: '', cantidad: 1 })
   
+  // ESTADO NUEVO: Para saber qué ID estamos editando (null si no estamos editando)
+  const [editingId, setEditingId] = useState(null)
 
-const formatearFecha = (fechaISO) => {
+  const formatearFecha = (fechaISO) => {
     const fecha = new Date(fechaISO);
     return fecha.toLocaleDateString('es-ES', { 
       year: 'numeric', 
@@ -31,39 +34,71 @@ const formatearFecha = (fechaISO) => {
     fetchLists();
   }, [])
 
-const handleCreateList = (e) => {
+  const handleCreateList = (e) => {
     e.preventDefault();
     axios.post('http://localhost:8000/api/lists/', { nombre: newListName })
       .then(() => {
         setNewListName('');
         fetchLists();
       }) 
-}
+  }
 
-  // Añadir producto
-  const handleAddProduct = (e) => {
+  // --- LÓGICA DE EDICIÓN ---
+
+  // 1. Función para cargar los datos del producto en el formulario
+  const cargarDatosEdicion = (product) => {
+    setEditingId(product.id); // Guardamos el ID que vamos a editar
+    setNewProduct({
+        nombre: product.nombre,
+        precio: product.precio,
+        cantidad: product.cantidad
+    });
+  };
+
+  // 2. Función para cancelar la edición y limpiar el formulario
+  const cancelarEdicion = () => {
+    setEditingId(null);
+    setNewProduct({ nombre: '', precio: '', cantidad: 1 });
+  };
+
+  // --- MANEJADOR DEL FORMULARIO (CREAR O EDITAR) ---
+  const handleProductSubmit = (e) => {
     e.preventDefault();
     if (!selectedList) return;
     
-    axios.post('http://localhost:8000/api/products/', {
-      ...newProduct,
-      lista_de_compra: selectedList.id
-    })
-      .then(() => {
-        axios.get(`http://localhost:8000/api/lists/${selectedList.id}/`)
-          .then(res => {
-            setSelectedList(res.data);
-            setNewProduct({ nombre: '', precio: '', cantidad: 1 })
-            fetchLists();
-          })
-      })
-      .catch(err => console.error(err))
+    // Si existe un editingId, hacemos PUT (Actualizar)
+    if (editingId) {
+        axios.put(`http://localhost:8000/api/products/${editingId}/`, {
+            ...newProduct,
+            lista_de_compra: selectedList.id
+        })
+        .then(() => {
+            refreshSelectedList(selectedList.id);
+            cancelarEdicion(); // Importante: Limpiar modo edición
+        })
+        .catch(err => console.error("Error al actualizar:", err));
+    } 
+    // Si NO existe editingId, hacemos POST (Crear nuevo)
+    else {
+        axios.post('http://localhost:8000/api/products/', {
+            ...newProduct,
+            lista_de_compra: selectedList.id
+        })
+        .then(() => {
+            refreshSelectedList(selectedList.id);
+            // Solo limpiamos los campos, seguimos en modo crear
+            setNewProduct({ nombre: '', precio: '', cantidad: 1 });
+        })
+        .catch(err => console.error("Error al crear:", err));
+    }
   }
 
-// --- NUEVO: Eliminar producto ---
+  // Eliminar producto
   const handleDeleteProduct = (productId) => {
-    // Confirmación simple (opcional)
     if(!window.confirm("¿Seguro que quieres eliminar este producto?")) return;
+    
+    // Si estamos editando justo el que borramos, cancelamos edición
+    if(editingId === productId) cancelarEdicion();
 
     axios.delete(`http://localhost:8000/api/products/${productId}/`)
         .then(() => {
@@ -72,21 +107,23 @@ const handleCreateList = (e) => {
         .catch(err => console.error("Error al eliminar:", err));
   }
 
-
   const refreshSelectedList = (id) => {
     axios.get(`http://localhost:8000/api/lists/${id}/`)
           .then(res => {
             setSelectedList(res.data);
-            setNewProduct({ nombre: '', precio: '', cantidad: 1 })
             fetchLists(); 
           })
   }
-  //detalle de la lista seleccionada
 
+  // --- VISTA DETALLE DE LISTA ---
   if (selectedList) {
     return (
       <div className="container">
-        <button onClick={() => setSelectedList(null)}>Volver a las listas</button>
+        <button onClick={() => {
+            setSelectedList(null);
+            cancelarEdicion(); // Limpiar si salimos de la lista
+        }}>Volver a las listas</button>
+        
         <h2>Lista: {selectedList.nombre}</h2>
         <p style={{ color: '#aaa', marginTop: '-10px' }}>
            Creada el: {formatearFecha(selectedList.created_at)}
@@ -95,25 +132,36 @@ const handleCreateList = (e) => {
         <h3>Productos:</h3>
         <ul>
           {selectedList.products.map(product => (
-            <li key={product.id}>
+            // Agregamos una clase visual si se está editando este item
+            <li key={product.id} style={{ border: editingId === product.id ? '2px solid #fca311' : '' }}>
               <strong>{product.nombre}</strong> Precio: ${product.precio}  -- Cantidad: {product.cantidad}
-            {/* Botón de eliminar */}
-              <button 
-                className="delete-btn" 
-                onClick={() => handleDeleteProduct(product.id)}
-              >
-                Eliminar
-              </button>
-            
+              
+              <div style={{ float: 'right' }}>
+                  {/* Botón MODIFICAR */}
+                  <button 
+                    style={{ marginRight: '10px', backgroundColor: '#fca311', color: '#000' }}
+                    onClick={() => cargarDatosEdicion(product)}
+                  >
+                    Modificar
+                  </button>
+
+                  {/* Botón ELIMINAR */}
+                  <button 
+                    className="delete-btn" 
+                    onClick={() => handleDeleteProduct(product.id)}
+                  >
+                    Eliminar
+                  </button>
+              </div>
             </li>
           ))}
-
-          
         </ul>
 
-        <div className="card">
-          <h3>Añadir Producto</h3>
-          <form onSubmit={handleAddProduct}>
+        {/* El formulario cambia dinámicamente según si editamos o creamos */}
+        <div className="card" style={{ border: editingId ? '1px solid #fca311' : 'none' }}>
+          <h3>{editingId ? 'Modificar Producto' : 'Añadir Producto'}</h3>
+          
+          <form onSubmit={handleProductSubmit}>
             <input 
               placeholder="Nombre" 
               value={newProduct.nombre} 
@@ -135,7 +183,17 @@ const handleCreateList = (e) => {
               required 
               min="1" 
             />
-            <button type="submit">Añadir Producto</button>
+            
+            <button type="submit" style={{ backgroundColor: editingId ? '#fca311' : '' }}>
+                {editingId ? 'Guardar Cambios' : 'Añadir Producto'}
+            </button>
+            
+            {/* Botón extra para cancelar edición */}
+            {editingId && (
+                <button type="button" onClick={cancelarEdicion} style={{ backgroundColor: '#555', marginLeft: '10px' }}>
+                    Cancelar
+                </button>
+            )}
           </form>
         </div>
       </div>
@@ -165,7 +223,7 @@ const handleCreateList = (e) => {
             <h3>{list.nombre}</h3>
             <small>Creada el: {formatearFecha(list.created_at)}</small>
             <p>{list.products.length} productos</p>
-      </div>
+          </div>
         ))}
       </div>
     </div>
