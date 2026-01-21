@@ -1,0 +1,58 @@
+Parte 3 de prueba
+1- Buscar todos los id de productos de las facturas con total mayor a 200 dólares 
+
+SELECT DISTINCT p.id AS producto_id, p.nombre
+FROM productos p
+INNER JOIN items_factura if ON p.id = if.producto_id
+INNER JOIN  facturas f ON if.factura_id ) = f.id
+WHERE f.total > 200
+ORDER BY p.id;
+
+
+2- Buscar todos los clientes que han comprado un producto de más de 100 dólares en una factura de más de 200 dólares 
+
+SELECT DISTINCT c.id, c.nombre, c.correo_electronico
+FROM clientes c
+INNER JOIN facturas f ON c.id = f.cliente_id
+INNER JOIN items_factura if ON f.id = if.factura_id
+WHERE f.total > 200
+AND if.precio > 100
+ORDER BY c.id;
+
+
+3- Lista de los id y nombres de los clientes que han comprado los 2 productos más caros en mayor cantidad 
+
+
+//primero los productos mas caros
+WITH productos_mas_caros AS (
+    SELECT id, nombre, precio
+    FROM productos
+    ORDER BY precio DESC
+    LIMIT 2
+
+),
+
+//Obtenemos las cantidades compradas por los clientes
+
+compras_productos_caros AS (
+    SELECT
+        c.id AS cliente_id, c.nombre AS cliente_nombre,
+        if.producto_id,
+        SUM (if.cantidad) AS total_cantidad
+    FROM clientes c
+    INNER JOIN facturas f ON c.id = f.
+    INNER JOIN items_factura if ON f.id = if.factura_id
+    INNER JOIN productos_mas_caros pmc ON if.producto_id = pmc.id
+    GROUP BY c.id, c.nombre, if.producto_id
+)
+
+//seleccionar clientes que compraron ambos productos
+
+SELECT 
+    cpc.cliente_id,
+    cpc.cliente_nombre,
+    SUM(cpc.total_cantidad) AS cantidad_total_comprada
+FROM compras_productos_caros cpc
+GROUP BY cpc.clientes_id,cpc.cliente_nombre
+HAVING COUNT (DISTINCT cpc.producto_id) = 2
+ORDER BY cantidad_total_comprada DESC;
