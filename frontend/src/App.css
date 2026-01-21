@@ -1,0 +1,188 @@
+#root {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  text-align: left; /* Resetea la alineación de texto forzada */
+}
+
+body {
+  display: block; /* Importante: Quita el display: flex de Vite */
+  place-items: unset;
+  min-width: 100%;
+  background-color: #242424; /* Asegura que el fondo cubra todo */
+}
+
+/* === Configuración General y Modo Oscuro === */
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  /* Esquema de colores oscuros */
+  color-scheme: dark;
+  color: rgba(255, 255, 255, 0.87);
+  background-color: #242424; /* Fondo principal oscuro */
+}
+
+body {
+  margin: 0;
+ 
+}
+
+h1, h2, h3 {
+  color: #ffffff;
+  margin-top: 0;
+}
+
+small {
+    color: #aaa;
+}
+
+/* === Contenedor Principal === */
+.container {
+  max-width: 800px;
+  margin: auto;
+  padding: 2rem;
+}
+
+/* === Tarjetas (Formularios y Secciones) === */
+.card {
+  background: #333333; /* Gris oscuro para las tarjetas */
+  padding: 25px;
+  border-radius: 12px;
+  margin-bottom: 30px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.3); /* Sombra suave */
+}
+
+/* === Formularios (Inputs y Botones) === */
+form {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+input {
+  flex-grow: 1;
+  padding: 12px 15px;
+  border-radius: 8px;
+  border: 1px solid #555; /* Borde sutil */
+  background: #2a2a2a; /* Input más oscuro que la tarjeta */
+  color: white;
+  font-size: 1rem;
+  transition: border-color 0.25s;
+}
+
+input:focus {
+  outline: none;
+  border-color: #646cff; /* Color de acento al hacer click */
+}
+
+button {
+  padding: 12px 24px;
+  border-radius: 8px;
+  border: none;
+  background-color: #646cff; /* Botón color violeta/azul vibrante */
+  color: white;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.25s, transform 0.1s;
+}
+
+button:hover {
+  background-color: #535bf2; /* Un poco más claro al pasar el mouse */
+}
+button:active {
+    transform: scale(0.98); /* Pequeño efecto de click */
+}
+
+/* Botón "Volver" específico */
+.back-button {
+    background-color: transparent;
+    border: 2px solid #646cff;
+    color: #646cff;
+    margin-bottom: 20px;
+    padding: 8px 16px;
+}
+.back-button:hover {
+    background-color: rgba(100, 108, 255, 0.1);
+}
+
+
+/* === Cuadrícula de Listas (La vista principal) === */
+.list-grid {
+  display: grid;
+  /* Crea columnas automáticas según el espacio */
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+/* === Ítems de Lista Individuales === */
+.list-item {
+  background: #333;
+  border: 2px solid transparent; /* Borde transparente por defecto */
+  padding: 20px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
+/* --- AQUÍ ESTÁ LA SOLUCIÓN AL PROBLEMA DEL HOVER --- */
+.list-item:hover {
+  background: #444; /* Se aclara SOLO UN POCO, no a blanco */
+  border-color: #646cff; /* Añade un borde de color vibrante */
+  transform: translateY(-3px); /* Efecto de "levantar" la tarjeta */
+}
+
+/* === Lista de Productos (Vista de detalle) === */
+ul {
+    list-style: none;
+    padding: 0;
+}
+
+li {
+    background: #2a2a2a;
+    margin-bottom: 10px;
+    padding: 15px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between; /* Separa nombre del precio/cantidad */
+    align-items: center;
+    border-left: 4px solid #646cff; /* Pequeña barra de color a la izquierda */
+}
+
+li strong {
+    font-size: 1.1rem;
+}
+
+/* === Estilos para Productos y Botón Eliminar === */
+
+/* Información del producto (Nombre y precio) */
+.product-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.price-tag {
+    background-color: #444;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.9em;
+    color: #4cc9f0;
+}
+
+/* Botón Rojo de Eliminar */
+button.delete-btn {
+    background-color: #e63946; /* Rojo */
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    margin-left: 15px; /* Separarlo del texto */
+}
+
+button.delete-btn:hover {
+    background-color: #d00000; /* Rojo más oscuro */
+    transform: scale(1.05);
+}
